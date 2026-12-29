@@ -18,7 +18,7 @@ The Evolution API responds on port 8090 of the server.
 - Ubuntu server with Docker, Docker Compose and Python 3
 - Zabbix 6.0 or later
 - WhatsApp number dedicated to the alerts
-- SSH access to the Raspberry Pi of the HIT sensor
+- SSH access to the HIT device
 
 ## Installation
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Data center alerts over WhatsApp (Evolution API)
 #
-# Reads /home/pi/Hit.txt from the Raspberry Pi of the HIT sensor over SSH (the
+# Reads /home/pi/Hit.txt from the HIT device over SSH (the
 # same file used by the dashboard) and alerts on high temperature, flooding, gas
 # and missing readings. Nothing is changed on the dashboard machine.
 #
@@ -36,16 +36,16 @@ field() {
     | sed -E 's/^[^:]*:[[:space:]]*"?//; s/[[:space:]]+$//'
 }
 
-# Reads Hit.txt from the Pi. Sets TEMP, HUMIDITY, FLOOD and GAS (FLOOD/GAS: 1 = alarm, 0 = normal).
+# Reads Hit.txt from the HIT device. Sets TEMP, HUMIDITY, FLOOD and GAS (FLOOD/GAS: 1 = alarm, 0 = normal).
 # Temp, Umid, Alag and Gas are the field names written by the sensor.
 read_sensor() {
-  local ssh_cmd=(ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -p "$PI_PORT")
-  if [ -n "$PI_PASSWORD" ]; then
-    ssh_cmd=(sshpass -p "$PI_PASSWORD" "${ssh_cmd[@]}")
+  local ssh_cmd=(ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -p "$HIT_PORT")
+  if [ -n "$HIT_PASSWORD" ]; then
+    ssh_cmd=(sshpass -p "$HIT_PASSWORD" "${ssh_cmd[@]}")
   else
     ssh_cmd+=(-o BatchMode=yes)
   fi
-  JSON=$(timeout 30 "${ssh_cmd[@]}" "$PI_USER@$PI_HOST" "cat '$PI_FILE'" 2>/dev/null) || return 1
+  JSON=$(timeout 30 "${ssh_cmd[@]}" "$HIT_USER@$HIT_HOST" "cat '$HIT_FILE'" 2>/dev/null) || return 1
 
   TEMP=$(field Temp | tr ',' '.')
   [[ "$TEMP" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || return 1
@@ -83,7 +83,7 @@ case "${1:-}" in
       echo "Alert from: $ALERT_TEMPERATURE °C"
       exit 0
     fi
-    echo "Could not read $PI_FILE on $PI_HOST. Test the SSH connection manually."
+    echo "Could not read $HIT_FILE on $HIT_HOST. Test the SSH connection manually."
     exit 1
     ;;
   --send-test)
@@ -100,7 +100,7 @@ if ! read_sensor; then
   save_state failures "$failures"
   log "Failed to read the sensor ($failures in a row)"
   if [ "$failures" -ge "$FAILURES_TO_ALERT" ] && [ "$(read_state no_reading 0)" != 1 ]; then
-    send "*⚠️ No reading from the data center sensor*\n\nThe HIT sensor ($PI_HOST) has not responded for $failures minutes." \
+    send "*⚠️ No reading from the data center sensor*\n\nThe HIT sensor ($HIT_HOST) has not responded for $failures minutes." \
       && save_state no_reading 1
   fi
   exit 0
