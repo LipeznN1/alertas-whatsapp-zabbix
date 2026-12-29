@@ -1,0 +1,56 @@
+zabbix_export:
+  version: '6.0'
+  media_types:
+    - name: WhatsApp
+      type: WEBHOOK
+      parameters:
+        - name: api_key
+          value: SUA_CHAVE
+        - name: message
+          value: '{ALERT.MESSAGE}'
+        - name: subject
+          value: '{ALERT.SUBJECT}'
+        - name: to
+          value: '{ALERT.SENDTO}'
+        - name: url
+          value: 'http://IP_EVOLUTION:8090/message/sendText/NOME_INSTANCIA'
+      max_sessions: '1'
+      attempts: '10'
+      attempt_interval: 60s
+      script: |
+        var p = JSON.parse(value);
+        var req = new HttpRequest();
+        req.addHeader('Content-Type: application/json');
+        req.addHeader('apikey: ' + p.api_key);
+
+        var body = JSON.stringify({
+            number: p.to,
+            text: '*' + p.subject + '*\n\n' + p.message
+        });
+
+        Zabbix.log(4, '[WhatsApp] Enviando para ' + p.to);
+        var resp = req.post(p.url, body);
+        var status = req.getStatus();
+
+        if (status < 200 || status >= 300) {
+            throw 'Falha no envio WhatsApp. HTTP ' + status + ': ' + resp;
+        }
+        return 'OK';
+      timeout: 30s
+      description: 'Envia alertas para WhatsApp via Evolution API. Ajuste os parametros url e api_key apos importar.'
+      message_templates:
+        - event_source: TRIGGERS
+          operation_mode: PROBLEM
+          subject: '🔴 {HOST.NAME} FORA'
+          message: |
+            Problema: {EVENT.NAME}
+            Severidade: {EVENT.SEVERITY}
+            IP: {HOST.IP}
+            Desde: {EVENT.TIME} de {EVENT.DATE}
+        - event_source: TRIGGERS
+          operation_mode: RECOVERY
+          subject: '🟢 {HOST.NAME} VOLTOU'
+          message: |
+            Problema: {EVENT.NAME}
+            Ficou fora por: {EVENT.DURATION}
+            Voltou às: {EVENT.RECOVERY.TIME}

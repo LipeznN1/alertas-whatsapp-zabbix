@@ -1,0 +1,25 @@
+# Copie para /etc/temp-alerta.conf e proteja:  sudo chmod 600 /etc/temp-alerta.conf
+
+# ===== Raspberry Pi do sensor HIT =====
+PI_IP='192.168.0.20'
+PI_PORTA=22
+PI_USUARIO='pi'
+PI_SENHA=''                     # deixe vazio se for usar chave SSH (recomendado)
+PI_ARQUIVO='/home/pi/Hit.txt'
+
+# ===== Alerta =====
+TEMPERATURA_ALERTA=24.0   # alerta a partir desta temperatura (°C)...
+TEMPO_ALARME=90           # ...por pelo menos este tempo (segundos)
+HISTERESE=0.5             # so avisa que normalizou quando cair 0,5 °C abaixo do alerta
+LEMBRETE_MIN=30           # repete o alerta a cada 30 min enquanto continuar alta (0 = nao repete)
+PASSO_AUMENTO=0.1         # depois do alerta, avisa de novo a cada 0,1 °C a mais (0 = nao avisa)
+FALHAS_PARA_ALERTA=3      # avisa se ficar 3 minutos seguidos sem conseguir ler
+ALERTAR_ALAGAMENTO=1      # 1 = avisa, 0 = nao avisa
+ALERTAR_GAS=1             # 1 = avisa, 0 = nao avisa
+
+# ===== WhatsApp (Evolution) =====
+EVOLUTION_URL='http://localhost:8090/message/sendText/NOME_INSTANCIA'
+EVOLUTION_KEY=$(grep '^API_KEY=' /opt/evolution/.env | cut -d= -f2)
+
+# IDs dos grupos, separados por espaco
+GRUPOS='000000000000000000@g.us'

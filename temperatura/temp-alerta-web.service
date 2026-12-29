@@ -1,0 +1,17 @@
+# Serve so o status.json da temperatura na porta 8091 (leitura, sem senha nenhuma)
+# Instalar em /etc/systemd/system/temp-alerta-web.service
+
+[Unit]
+Description=Status da temperatura do data center (para o Alerta Infra)
+After=network-online.target
+
+[Service]
+ExecStartPre=+/bin/mkdir -p /var/lib/temp-alerta/publico
+ExecStart=/usr/bin/python3 -m http.server 8091 --bind 0.0.0.0 --directory /var/lib/temp-alerta/publico
+User=nobody
+Group=nogroup
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

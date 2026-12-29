@@ -1,0 +1,6 @@
+# Segredos: nunca versionar
+.env
+*.conf
+!*.conf.example
+*.exe
+alerta.log*
