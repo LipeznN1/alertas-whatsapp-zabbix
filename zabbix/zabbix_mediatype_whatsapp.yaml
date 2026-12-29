@@ -5,7 +5,7 @@ zabbix_export:
       type: WEBHOOK
       parameters:
         - name: api_key
-          value: SUA_CHAVE
+          value: YOUR_API_KEY
         - name: message
           value: '{ALERT.MESSAGE}'
         - name: subject
@@ -13,7 +13,7 @@ zabbix_export:
         - name: to
           value: '{ALERT.SENDTO}'
         - name: url
-          value: 'http://IP_EVOLUTION:8090/message/sendText/NOME_INSTANCIA'
+          value: 'http://EVOLUTION_IP:8090/message/sendText/INSTANCE_NAME'
       max_sessions: '1'
       attempts: '10'
       attempt_interval: 60s
@@ -28,29 +28,29 @@ zabbix_export:
             text: '*' + p.subject + '*\n\n' + p.message
         });
 
-        Zabbix.log(4, '[WhatsApp] Enviando para ' + p.to);
+        Zabbix.log(4, '[WhatsApp] Sending to ' + p.to);
         var resp = req.post(p.url, body);
         var status = req.getStatus();
 
         if (status < 200 || status >= 300) {
-            throw 'Falha no envio WhatsApp. HTTP ' + status + ': ' + resp;
+            throw 'WhatsApp sending failed. HTTP ' + status + ': ' + resp;
         }
         return 'OK';
       timeout: 30s
-      description: 'Envia alertas para WhatsApp via Evolution API. Ajuste os parametros url e api_key apos importar.'
+      description: 'Sends alerts to WhatsApp through the Evolution API. Set the url and api_key parameters after importing.'
       message_templates:
         - event_source: TRIGGERS
           operation_mode: PROBLEM
-          subject: '🔴 {HOST.NAME} FORA'
+          subject: '🔴 {HOST.NAME} DOWN'
           message: |
-            Problema: {EVENT.NAME}
-            Severidade: {EVENT.SEVERITY}
+            Problem: {EVENT.NAME}
+            Severity: {EVENT.SEVERITY}
             IP: {HOST.IP}
-            Desde: {EVENT.TIME} de {EVENT.DATE}
+            Since: {EVENT.TIME} on {EVENT.DATE}
         - event_source: TRIGGERS
           operation_mode: RECOVERY
-          subject: '🟢 {HOST.NAME} VOLTOU'
+          subject: '🟢 {HOST.NAME} UP'
           message: |
-            Problema: {EVENT.NAME}
-            Ficou fora por: {EVENT.DURATION}
-            Voltou às: {EVENT.RECOVERY.TIME}
+            Problem: {EVENT.NAME}
+            Downtime: {EVENT.DURATION}
+            Recovered at: {EVENT.RECOVERY.TIME}

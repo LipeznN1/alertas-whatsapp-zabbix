@@ -1,4 +1,4 @@
-# Segredos: nunca versionar
+# Secrets: never commit
 .env
 *.conf
 !*.conf.example

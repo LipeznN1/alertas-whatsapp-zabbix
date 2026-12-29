@@ -1,28 +1,28 @@
-# Alertas de infraestrutura no WhatsApp
+# Infrastructure alerts on WhatsApp
 
-Envio de alertas do Zabbix e do sensor de temperatura do data center para grupos de WhatsApp, por meio da [Evolution API](https://github.com/EvolutionAPI/evolution-api).
+Sends Zabbix alerts and data center temperature sensor alerts to WhatsApp groups through the [Evolution API](https://github.com/EvolutionAPI/evolution-api).
 
-## Componentes
+## Components
 
-| Diretório | Descrição |
+| Path | Description |
 |---|---|
-| `evolution-api/` | Docker Compose da Evolution API com PostgreSQL |
-| `zabbix/` | Tipo de mídia (webhook) para importação no Zabbix |
-| `temperatura/` | Leitura do sensor HIT e envio dos alertas de temperatura, alagamento e gás |
-| `checar-alertas.sh` | Diagnóstico do ambiente |
+| `evolution-api/` | Docker Compose for the Evolution API with PostgreSQL |
+| `zabbix/` | Media type (webhook) to import into Zabbix |
+| `temperature/` | HIT sensor reading and temperature, flood and gas alerts |
+| `check-alerts.sh` | Environment diagnostics |
 
-A Evolution API responde na porta 8090 do servidor.
+The Evolution API responds on port 8090 of the server.
 
-## Requisitos
+## Requirements
 
-- Servidor Ubuntu com Docker, Docker Compose e Python 3
-- Zabbix 6.0 ou superior
-- Número de WhatsApp dedicado aos alertas
-- Acesso SSH ao Raspberry Pi do sensor HIT
+- Ubuntu server with Docker, Docker Compose and Python 3
+- Zabbix 6.0 or later
+- WhatsApp number dedicated to the alerts
+- SSH access to the Raspberry Pi of the HIT sensor
 
-## Instalação
+## Installation
 
-Execute os comandos a partir da raiz do repositório, no servidor da Evolution.
+Run the commands from the repository root, on the Evolution server.
 
 ### 1. Evolution API
 
@@ -35,76 +35,76 @@ sudo nano /opt/evolution/.env
 sudo docker compose --project-directory /opt/evolution up -d
 ```
 
-Gere a chave da API e a senha do banco com `openssl rand -hex 32`.
+Generate the API key and the database password with `openssl rand -hex 32`.
 
-Acesse `http://IP_DO_SERVIDOR:8090/manager`, crie uma instância e leia o QR Code com o número dos alertas. O nome da instância diferencia maiúsculas de minúsculas. Os exemplos usam `Zabbix`.
+Open `http://SERVER_IP:8090/manager`, create an instance and scan the QR code with the alert number. The instance name is case-sensitive. The examples use `Zabbix`.
 
-Para consultar o ID dos grupos:
+To look up the group IDs:
 
 ```bash
-curl -s -H "apikey: CHAVE" "http://localhost:8090/group/fetchAllGroups/Zabbix?getParticipants=false"
+curl -s -H "apikey: API_KEY" "http://localhost:8090/group/fetchAllGroups/Zabbix?getParticipants=false"
 ```
 
 ### 2. Zabbix
 
-1. Importe `zabbix/zabbix_mediatype_whatsapp.yaml` em **Alertas > Tipos de mídia**.
-2. Ajuste os parâmetros `url` e `api_key` do tipo de mídia.
-3. No usuário que recebe os alertas, adicione a mídia WhatsApp com o ID do grupo (`...@g.us`).
-4. Crie um grupo de hosts com os equipamentos monitorados.
-5. Crie uma ação de trigger com as condições abaixo e habilite a operação de recuperação:
-   - grupo de hosts igual ao grupo criado;
-   - nome do evento contém `Unavailable by ICMP ping`.
+1. Import `zabbix/zabbix_mediatype_whatsapp.yaml` under **Alerts > Media types**.
+2. Set the `url` and `api_key` parameters of the media type.
+3. For the user that receives the alerts, add the WhatsApp media with the group ID (`...@g.us`).
+4. Create a host group with the monitored equipment.
+5. Create a trigger action with the conditions below and enable the recovery operation:
+   - host group equals the group created;
+   - event name contains `Unavailable by ICMP ping`.
 
-Os hosts precisam do template ICMP Ping.
+The hosts need the ICMP Ping template.
 
-### 3. Temperatura do data center
+### 3. Data center temperature
 
 ```bash
 sudo apt install -y sshpass
-sudo install -m 755 temperatura/temp-alerta.sh /usr/local/bin/temp-alerta.sh
-sudo install -m 600 temperatura/temp-alerta.conf.example /etc/temp-alerta.conf
-sudo nano /etc/temp-alerta.conf
+sudo install -m 755 temperature/temp-alert.sh /usr/local/bin/temp-alert.sh
+sudo install -m 600 temperature/temp-alert.conf.example /etc/temp-alert.conf
+sudo nano /etc/temp-alert.conf
 ```
 
-O `sshpass` só é necessário para autenticação por senha. Valide a leitura e o envio antes de agendar:
+`sshpass` is only needed for password authentication. Validate reading and sending before scheduling:
 
 ```bash
-sudo temp-alerta.sh --teste
-sudo temp-alerta.sh --enviar-teste
-sudo install -m 644 temperatura/temp-alerta.cron /etc/cron.d/temp-alerta
+sudo temp-alert.sh --test
+sudo temp-alert.sh --send-test
+sudo install -m 644 temperature/temp-alert.cron /etc/cron.d/temp-alert
 ```
 
-Principais parâmetros de `/etc/temp-alerta.conf`:
+Main parameters of `/etc/temp-alert.conf`:
 
-| Parâmetro | Padrão | Função |
+| Parameter | Default | Purpose |
 |---|---|---|
-| `TEMPERATURA_ALERTA` | 24.0 | Temperatura que dispara o alerta (°C) |
-| `TEMPO_ALARME` | 90 | Tempo mínimo no limite antes do primeiro alerta (segundos) |
-| `PASSO_AUMENTO` | 0.1 | Elevação que gera um novo alerta (°C) |
-| `HISTERESE` | 0.5 | Queda abaixo do limite para considerar normalizado (°C) |
-| `LEMBRETE_MIN` | 30 | Intervalo de repetição enquanto a temperatura segue alta (minutos) |
-| `FALHAS_PARA_ALERTA` | 3 | Leituras consecutivas com falha antes de alertar |
+| `ALERT_TEMPERATURE` | 24.0 | Temperature that triggers the alert (°C) |
+| `ALARM_DELAY` | 90 | Minimum time at the limit before the first alert (seconds) |
+| `RISE_STEP` | 0.1 | Increase that triggers a new alert (°C) |
+| `HYSTERESIS` | 0.5 | Drop below the limit to be considered normal (°C) |
+| `REMINDER_MIN` | 30 | Repeat interval while the temperature stays high (minutes) |
+| `FAILURES_TO_ALERT` | 3 | Consecutive failed readings before alerting |
 
-Se o envio falhar, o script tenta novamente na execução seguinte.
+If sending fails, the script tries again on the next run.
 
-## Diagnóstico
+## Diagnostics
 
 ```bash
-sudo bash checar-alertas.sh
-journalctl -t temp-alerta -n 20
+sudo bash check-alerts.sh
+journalctl -t temp-alert -n 20
 ```
 
-O `checar-alertas.sh` verifica a Evolution, a conexão do WhatsApp, os grupos, a leitura do sensor e, opcionalmente, os envios do Zabbix. Ele não altera configurações nem envia mensagens.
+`check-alerts.sh` checks Evolution, the WhatsApp connection, the groups, the sensor reading and, optionally, the messages sent by Zabbix. It does not change settings or send messages.
 
-| Sintoma | Causa provável |
+| Symptom | Likely cause |
 |---|---|
-| `No media defined for user` no Zabbix | Mídia WhatsApp não cadastrada no usuário |
-| HTTP 404 no envio | Nome da instância incorreto na URL |
-| HTTP 401 no envio | Chave da API incorreta |
-| Alertas deixaram de chegar | WhatsApp desconectado; leia o QR Code novamente no `/manager` |
+| `No media defined for user` in Zabbix | WhatsApp media not added to the user |
+| HTTP 404 when sending | Wrong instance name in the URL |
+| HTTP 401 when sending | Wrong API key |
+| Alerts stopped arriving | WhatsApp disconnected; scan the QR code again in `/manager` |
 
-## Segurança
+## Security
 
-- Os arquivos `.env` e `temp-alerta.conf` contêm credenciais e não são versionados.
-- Portas publicadas pelo Docker não passam pelo `ufw`. Para restringir o acesso à porta 8090, use a chain `DOCKER-USER` do iptables.
-- A sessão do WhatsApp expira se o celular ficar 14 dias sem conexão.
+- The `.env` and `temp-alert.conf` files contain credentials and are not versioned.
+- Ports published by Docker bypass `ufw`. To restrict access to port 8090, use the iptables `DOCKER-USER` chain.
+- The WhatsApp session expires if the phone stays offline for 14 days.

@@ -1,2 +1,0 @@
-# Copie para /etc/cron.d/temp-alerta
-* * * * * root flock -n /run/temp-alerta.lock /usr/local/bin/temp-alerta.sh
