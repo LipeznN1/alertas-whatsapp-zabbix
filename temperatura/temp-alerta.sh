@@ -19,7 +19,7 @@ ESTADO_DIR="${TEMP_ALERTA_ESTADO:-/var/lib/temp-alerta}"
 # shellcheck source=/dev/null
 . "$CONF"
 
-mkdir -p "$ESTADO_DIR/publico"
+mkdir -p "$ESTADO_DIR"
 
 log() {
   command -v logger >/dev/null 2>&1 && logger -t temp-alerta "$*"
@@ -75,23 +75,6 @@ enviar() {
 
 sim_nao() { [ "$1" = 1 ] && echo "SIM" || echo "nao"; }
 
-eh_numero() { [[ "$1" =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; }
-
-# Grava publico/status.json, que o programa Alerta Infra dos computadores le
-# (servido na porta 8091 pelo temp-alerta-web.service). Uso: publicar true|false
-publicar() {
-  local ok="$1" t=null u=null a=0 g=0 sl=0 tmp="$ESTADO_DIR/publico/.status.tmp"
-  if [ "$ok" = true ]; then
-    t="$TEMP"; a="$ALAG"; g="$GAS"
-    u=$(printf '%s' "$UMID" | tr ',' '.'); eh_numero "$u" || u=null
-  elif [ "$(ler_arquivo falhas 0)" -ge "$FALHAS_PARA_ALERTA" ]; then
-    sl=1
-  fi
-  printf '{"atualizado":%s,"leitura_ok":%s,"temp":%s,"umid":%s,"limite":%s,"temp_alta":%s,"alagamento":%s,"gas":%s,"sem_leitura":%s}\n' \
-    "$agora" "$ok" "$t" "$u" "$TEMPERATURA_ALERTA" "$(ler_arquivo painel_temp_alta 0)" "$a" "$g" "$sl" > "$tmp" \
-    && mv -f "$tmp" "$ESTADO_DIR/publico/status.json"
-}
-
 case "${1:-}" in
   --teste)
     if ler_sensor; then
@@ -119,7 +102,6 @@ if ! ler_sensor; then
     enviar "*⚠️ Sem leitura do sensor do data center*\n\nNao consigo ler o HIT ($PI_IP) ha $falhas minutos." \
       && gravar sem_leitura 1
   fi
-  publicar false
   exit 0
 fi
 gravar falhas 0
@@ -172,15 +154,6 @@ else
   fi
 fi
 
-# Estado para o programa dos computadores: mesma regra, mas nao depende do WhatsApp ter enviado
-painel=$(ler_arquivo painel_temp_alta 0)
-if [ "$acima" = 1 ] && [ $(( agora - $(ler_arquivo alta_desde "$agora") )) -ge "$TEMPO_ALARME" ]; then
-  painel=1
-elif [ "$normalizou" = 1 ]; then
-  painel=0
-fi
-gravar painel_temp_alta "$painel"
-
 # ---- Alagamento ----
 if [ "$ALERTAR_ALAGAMENTO" = 1 ] && [ "$ALAG" != "$(ler_arquivo alagamento 0)" ]; then
   if [ "$ALAG" = 1 ]; then
@@ -199,6 +172,5 @@ if [ "$ALERTAR_GAS" = 1 ] && [ "$GAS" != "$(ler_arquivo gas 0)" ]; then
   fi
 fi
 
-publicar true
 log "Temp: $TEMP °C | Umid: $UMID% | Alag: $ALAG | Gas: $GAS | temp_alta: $(ler_arquivo temp_alta 0)"
 exit 0

@@ -246,38 +246,6 @@ else
   falha "temp-alerta.sh nao encontrado em /usr/local/bin"
 fi
 
-# ---------------------------------------------------------------- Alerta Infra (so se instalado)
-if [ -f /etc/systemd/system/temp-alerta-web.service ] || [ -f /etc/systemd/system/evo-painel.service ]; then
-  secao "Alerta Infra (servicos para os PCs)"
-  for s in temp-alerta-web evo-painel; do
-    if systemctl is-active --quiet "$s"; then
-      ok "servico $s rodando"
-    else
-      falha "servico $s parado. Veja: journalctl -u $s -n 30"
-    fi
-  done
-  for arq in status.json evo/evolution.json; do
-    curl -s -m 10 "http://localhost:8091/$arq" | python3 -c '
-import json, sys, time
-arq = sys.argv[1]
-try:
-    d = json.load(sys.stdin)
-except Exception:
-    print("FALHA\tnao consegui ler http://localhost:8091/" + arq)
-    sys.exit()
-idade = int(time.time()) - int(d.get("atualizado") or 0)
-limite = 180 if arq == "status.json" else 150
-if idade > limite:
-    print("FALHA\t" + arq + " parado: atualizado ha " + str(idade // 60) + " min")
-else:
-    extra = ""
-    if "estado" in d:
-        extra = " (WhatsApp: " + str(d.get("estado")) + ", " + str(len(d.get("mensagens") or [])) + " mensagens guardadas)"
-    print("OK\t" + arq + " atualizado ha " + str(idade) + "s" + extra)
-' "$arq" | mostrar
-  done
-fi
-
 # ---------------------------------------------------------------- Zabbix
 secao "Zabbix -> WhatsApp"
 ZBX_URL="${1:-}"

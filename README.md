@@ -1,24 +1,17 @@
 # Alertas de infraestrutura no WhatsApp
 
-Envio de alertas do Zabbix e do sensor de temperatura do data center para grupos de WhatsApp, por meio da [Evolution API](https://github.com/EvolutionAPI/evolution-api). Inclui um aplicativo para Windows que exibe os mesmos alertas na área de trabalho.
+Envio de alertas do Zabbix e do sensor de temperatura do data center para grupos de WhatsApp, por meio da [Evolution API](https://github.com/EvolutionAPI/evolution-api).
 
 ## Componentes
 
 | Diretório | Descrição |
 |---|---|
-| `evolution-api/` | Docker Compose da Evolution API com PostgreSQL e o serviço `evo-painel` |
+| `evolution-api/` | Docker Compose da Evolution API com PostgreSQL |
 | `zabbix/` | Tipo de mídia (webhook) para importação no Zabbix |
 | `temperatura/` | Leitura do sensor HIT e envio dos alertas de temperatura, alagamento e gás |
-| `alerta-infra/` | Aplicativo de notificação para Windows |
 | `checar-alertas.sh` | Diagnóstico do ambiente |
 
-Portas usadas no servidor:
-
-| Porta | Serviço |
-|---|---|
-| 8090 | Evolution API |
-| 8091 | Status em JSON, consultado pelo Alerta Infra |
-| 8092 | Webhook da Evolution, restrito ao próprio servidor e à rede do Docker |
+A Evolution API responde na porta 8090 do servidor.
 
 ## Requisitos
 
@@ -44,7 +37,7 @@ sudo docker compose --project-directory /opt/evolution up -d
 
 Gere a chave da API e a senha do banco com `openssl rand -hex 32`.
 
-Acesse `http://IP_DO_SERVIDOR:8090/manager`, crie uma instância e leia o QR Code com o número dos alertas. O nome da instância diferencia maiúsculas de minúsculas. Os exemplos usam `Zabbix`; para outro nome, ajuste também `EVO_INSTANCIA` em `evo-painel.service`.
+Acesse `http://IP_DO_SERVIDOR:8090/manager`, crie uma instância e leia o QR Code com o número dos alertas. O nome da instância diferencia maiúsculas de minúsculas. Os exemplos usam `Zabbix`.
 
 Para consultar o ID dos grupos:
 
@@ -93,25 +86,6 @@ Principais parâmetros de `/etc/temp-alerta.conf`:
 | `FALHAS_PARA_ALERTA` | 3 | Leituras consecutivas com falha antes de alertar |
 
 Se o envio falhar, o script tenta novamente na execução seguinte.
-
-### 4. Alerta Infra
-
-No servidor, instale os serviços que publicam o status:
-
-```bash
-sudo install -m 644 evolution-api/evo-painel.py /usr/local/bin/evo-painel.py
-sudo install -m 644 temperatura/temp-alerta-web.service evolution-api/evo-painel.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now temp-alerta-web evo-painel
-```
-
-Em cada computador:
-
-1. Execute `alerta-infra\compilar.bat`, que usa o compilador C# do .NET Framework.
-2. No `config.ini`, substitua `IP_DO_ZABBIX` e `IP_DO_SERVIDOR` e informe o token de um usuário somente leitura do Zabbix.
-3. Execute `instalar.bat`. Não requer privilégios de administrador.
-
-O aplicativo respeita as dependências entre triggers, ignora hosts em manutenção e avisa quando o WhatsApp é desconectado.
 
 ## Diagnóstico
 
